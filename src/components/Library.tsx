@@ -36,7 +36,7 @@ export function Library({ pieces, currentId, onOpen, onAdd, onSettings, onRename
             <button className="piece-open" aria-current={p.id === currentId ? 'true' : undefined} onClick={() => onOpen(p)}>
               <span className="piece-title">{p.title}</span>
               <span className="piece-sub">
-                {p.source === 'ai' && <span className="tag">Read by Claude</span>}
+                {p.source === 'ai' && <span className="tag">Cue AI</span>}
                 {p.subtitle}
               </span>
             </button>

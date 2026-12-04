@@ -34,13 +34,38 @@ function makeClient(): Anthropic {
 function friendlyError(e: unknown): Error {
   if (e instanceof TranscribeError) return e
   if (e instanceof Anthropic.APIError && e.status === 503) return new TranscribeError('Reading photos and PDFs isn\'t set up on the server yet.')
-  if (e instanceof Anthropic.AuthenticationError) return new TranscribeError('The server\'s Claude API key was rejected. The app owner needs to update it in Vercel.')
+  if (e instanceof Anthropic.AuthenticationError) return new TranscribeError('Cue AI isn\'t available right now. The app\'s API key needs updating.')
   if (e instanceof Anthropic.PermissionDeniedError) return new TranscribeError('This request isn\'t allowed from here. Open Cue from its own web address.')
-  if (e instanceof Anthropic.RateLimitError) return new TranscribeError('Claude is busy right now. Wait a minute and try again.')
-  if (e instanceof Anthropic.BadRequestError) return new TranscribeError(`Claude couldn't process this page: ${e.message}`)
-  if (e instanceof Anthropic.APIConnectionError) return new TranscribeError('Could not reach Claude. Check your internet connection.')
-  if (e instanceof Anthropic.APIError) return new TranscribeError(`Claude API error ${e.status ?? ''}: ${e.message}`)
+  if (e instanceof Anthropic.RateLimitError) return new TranscribeError('Cue AI is busy right now. Wait a minute and try again.')
+  if (e instanceof Anthropic.BadRequestError) return new TranscribeError(`Cue AI couldn't read this page: ${e.message}`)
+  if (e instanceof Anthropic.APIConnectionError) return new TranscribeError('Could not reach Cue AI. Check your internet connection.')
+  if (e instanceof Anthropic.APIError) return new TranscribeError(`Cue AI error ${e.status ?? ''}: ${e.message}`)
   return e instanceof Error ? e : new Error(String(e))
+}
+
+/** What the AI is doing right now, read from the response as it streams in. */
+export type Stage = 'looking' | 'parts' | 'measures' | 'building'
+
+export interface Progress {
+  page: number // 0-based
+  pages: number
+  stage: Stage
+  /** Part names found so far on this page. */
+  parts: string[]
+  /** Measures read so far on this page. */
+  measures: number
+}
+
+const PART_NAME = /"name"\s*:\s*"((?:[^"\\]|\\.)*)"/g
+
+/** Reads the partial JSON as it arrives to tell which step the AI is on. */
+export function readSnapshot(snapshot: string): Pick<Progress, 'stage' | 'parts' | 'measures'> {
+  const split = snapshot.indexOf('"measures"')
+  const head = split === -1 ? snapshot : snapshot.slice(0, split)
+  const parts = [...head.matchAll(PART_NAME)].map((m) => m[1])
+  if (split === -1) return { stage: parts.length || snapshot.includes('"parts"') ? 'parts' : 'looking', parts, measures: 0 }
+  const measures = snapshot.slice(split).split('"timeSignature"').length - 1
+  return { stage: 'measures', parts, measures }
 }
 
 async function transcribePage(
@@ -49,8 +74,10 @@ async function transcribePage(
   index: number,
   total: number,
   knownParts: PartJson[],
+  onProgress: (p: Progress) => void,
   signal?: AbortSignal,
 ): Promise<PageJson> {
+  onProgress({ page: index, pages: total, stage: 'looking', parts: [], measures: 0 })
   const context = knownParts.length
     ? `Parts found on earlier pages (reuse these ids): ${JSON.stringify(knownParts.map(({ id, name, kind, clefs }) => ({ id, name, kind, clefs })))}`
     : 'This is the first page. Read the title and composer if printed.'
@@ -75,9 +102,17 @@ async function transcribePage(
     },
     { signal },
   )
+  let last = ''
+  stream.on('text', (_delta, snapshot) => {
+    const info = readSnapshot(snapshot)
+    const key = `${info.stage}|${info.parts.length}|${info.measures}`
+    if (key === last) return
+    last = key
+    onProgress({ page: index, pages: total, ...info })
+  })
   const msg = await stream.finalMessage()
 
-  if (msg.stop_reason === 'refusal') throw new TranscribeError(`Claude declined to transcribe page ${index + 1}.`)
+  if (msg.stop_reason === 'refusal') throw new TranscribeError(`Cue AI couldn't read page ${index + 1}.`)
   if (msg.stop_reason === 'max_tokens') throw new TranscribeError(`Page ${index + 1} has too much music for one request. Try splitting it into smaller photos.`)
   const textBlock = msg.content.find((b) => b.type === 'text')
   if (!textBlock || textBlock.type !== 'text') throw new TranscribeError(`No transcription came back for page ${index + 1}.`)
@@ -100,7 +135,7 @@ export interface TranscribeResult {
 
 export async function transcribe(
   pages: PageImage[],
-  onProgress: (done: number, total: number) => void,
+  onProgress: (p: Progress) => void,
   signal?: AbortSignal,
 ): Promise<TranscribeResult> {
   if (!pages.length) throw new TranscribeError('Add at least one page.')
@@ -108,11 +143,10 @@ export async function transcribe(
     const client = makeClient()
     const results: PageJson[] = []
     for (let i = 0; i < pages.length; i++) {
-      onProgress(i, pages.length)
       const known = mergePages(results).parts
-      results.push(await transcribePage(client, pages[i], i, pages.length, known, signal))
+      results.push(await transcribePage(client, pages[i], i, pages.length, known, onProgress, signal))
     }
-    onProgress(pages.length, pages.length)
+    onProgress({ page: pages.length - 1, pages: pages.length, stage: 'building', parts: [], measures: 0 })
     const merged = mergePages(results)
     if (!merged.measures.length) throw new TranscribeError('No music was found on these pages.')
     return {

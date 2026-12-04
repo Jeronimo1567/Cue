@@ -329,3 +329,40 @@ input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border-radius
   gap: 12px; padding: 24px; text-align: center;
 }
 .crash h1 { font-family: var(--display); font-size: 22px; }
+
+/* ---------- Cue AI progress ---------- */
+.ai-working { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 4px 0 6px; }
+.center { text-align: center; }
+.row-center { display: flex; justify-content: center; }
+.scan {
+  position: relative; width: 132px; height: 170px; border-radius: 10px; overflow: hidden;
+  background: var(--paper); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+.scan img { width: 100%; height: 100%; object-fit: cover; opacity: 0.85; }
+.scan-line {
+  position: absolute; left: 0; right: 0; height: 36px; top: -36px;
+  background: linear-gradient(to bottom, rgba(167, 139, 250, 0), rgba(167, 139, 250, 0.55), rgba(167, 139, 250, 0));
+  animation: scan 2.4s ease-in-out infinite;
+}
+@keyframes scan { 0% { top: -36px; } 100% { top: 170px; } }
+
+.ai-progress { display: flex; align-items: center; gap: 18px; width: 100%; max-width: 420px; }
+.ring { position: relative; width: 96px; height: 96px; flex-shrink: 0; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: var(--surface-3); stroke-width: 9; }
+.ring-fill { fill: none; stroke: var(--accent); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 0.2s linear; }
+.ring-pct {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: var(--display); font-weight: 700; font-size: 22px;
+}
+.ai-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ai-brand { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.ai-headline { font-family: var(--display); font-size: 19px; font-weight: 700; animation: fade-up 0.35s ease-out; }
+.ai-detail { font-size: 14px; color: #d4d4d8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-page { font-size: 13px; color: var(--muted); }
+@keyframes fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .scan-line { animation: none; top: 40%; }
+  .ai-headline { animation: none; }
+  .ring-fill { transition: none; }
+}

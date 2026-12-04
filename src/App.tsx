@@ -426,7 +426,7 @@ export default function App() {
       {current?.meta.source === 'ai' && !aiNoticeHidden[current.meta.id] && (
         <div className="notice inline" role="note">
           <Icon name="sparkle" size={18} />
-          <p>Read by Claude from your pages. Listen through and compare with your copy. To fix notes, download the MusicXML, edit it in MuseScore and add it again.</p>
+          <p>Read by Cue AI from your pages. Listen through and compare with your copy. To fix notes, download the MusicXML, edit it in MuseScore and add it again.</p>
           <button className="icon-btn small" aria-label="Dismiss" onClick={() => setAiNoticeHidden((h) => ({ ...h, [current.meta.id]: true }))}>
             <Icon name="close" size={16} />
           </button>

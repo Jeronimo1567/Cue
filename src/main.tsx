@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { setupUpdates } from './lib/pwa.ts'
+import { ProgressDemo } from './dev/ProgressDemo.tsx'
 
 setupUpdates()
 
@@ -22,7 +23,7 @@ createRoot(document.getElementById('root')!).render(
         </div>
       )}
     >
-      <App />
+      {import.meta.env.DEV && window.location.hash === '#ai-progress-demo' ? <ProgressDemo /> : <App />}
     </ErrorBoundary>
   </StrictMode>,
 )
