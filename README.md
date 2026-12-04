@@ -2,6 +2,13 @@
 
 Plays sheet music back on piano: any vocal part (S, S+A, …), with or without the full accompaniment. Installable on iPhone and iPad as a web app.
 
+**Live:** https://cue-wine-six.vercel.app
+
+<p>
+  <img src="docs/screenshot-ipad.jpg" alt="Cue on iPad: library on the left, score with the current measure highlighted, lit piano keys, and the mixer with mix modes and per-part volume" width="640">
+  <img src="docs/screenshot-phone.jpg" alt="Cue on a phone: score, piano keys, S A T B part buttons, mix modes and play controls" width="200">
+</p>
+
 ## Run it
 
 ```bash
