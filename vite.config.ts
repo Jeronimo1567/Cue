@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'icon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Scorebird',
-        short_name: 'Scorebird',
+        name: 'Cue',
+        short_name: 'Cue',
         description: 'Plays your sheet music back on piano, with any vocal part and the full accompaniment.',
         theme_color: '#121214',
         background_color: '#121214',

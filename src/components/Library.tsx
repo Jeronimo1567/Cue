@@ -21,7 +21,7 @@ export function Library({ pieces, currentId, onOpen, onAdd, onSettings, onRename
   return (
     <nav className="library" aria-label="Library">
       <div className="library-head">
-        <h1 className="brand">Scorebird</h1>
+        <h1 className="brand">Cue</h1>
         <button className="icon-btn" aria-label="Settings" onClick={onSettings}>
           <Icon name="settings" />
         </button>

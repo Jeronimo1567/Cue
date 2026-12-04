@@ -1,4 +1,4 @@
-# Scorebird
+# Cue
 
 Plays sheet music back on piano: any vocal part (S, S+A, …), with or without the full accompaniment. Installable on iPhone and iPad as a web app.
 

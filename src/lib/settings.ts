@@ -11,7 +11,8 @@ export interface Settings {
   voiceSound: VoiceSound
 }
 
-const KEY = 'scorebird.settings'
+const KEY = 'cue.settings'
+const OLD_KEY = 'scorebird.settings' // name before the app was renamed
 
 export const DEFAULT_SETTINGS: Settings = {
   keySource: 'device',
@@ -23,7 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export function loadSettings(): Settings {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY)
     if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) }
   } catch {
     /* storage unavailable */
