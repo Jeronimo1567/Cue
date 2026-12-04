@@ -323,3 +323,9 @@ input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border-radius
   .spinner { animation-duration: 2s; }
   .key.white { transition: none; }
 }
+
+.crash {
+  min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 24px; text-align: center;
+}
+.crash h1 { font-family: var(--display); font-size: 22px; }

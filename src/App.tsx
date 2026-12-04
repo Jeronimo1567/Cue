@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { Icon } from './components/Icon'
 import { ImportSheet, type Imported } from './components/ImportSheet'
 import { Library } from './components/Library'
@@ -442,13 +443,23 @@ export default function App() {
 
       <section className="score-card" aria-label="Score">
         {current ? (
-          <ScoreView
-            xml={current.xml}
-            measures={current.score.measures}
-            ordinal={ordinal}
-            visibleParts={visibleParts}
-            compact={!tablet}
-          />
+          <ErrorBoundary
+            key={current.meta.id}
+            fallback={(retry) => (
+              <div className="empty">
+                <p>This score couldn't be drawn, but it can still play.</p>
+                <button className="btn" onClick={retry}>Try again</button>
+              </div>
+            )}
+          >
+            <ScoreView
+              xml={current.xml}
+              measures={current.score.measures}
+              ordinal={ordinal}
+              visibleParts={visibleParts}
+              compact={!tablet}
+            />
+          </ErrorBoundary>
         ) : (
           <div className="empty">
             <p>Your library is empty.</p>
