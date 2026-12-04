@@ -525,16 +525,7 @@ export default function App() {
           </button>
         </div>
       </Sheet>
-      <ImportSheet
-        open={importOpen}
-        settings={settings}
-        onClose={() => setImportOpen(false)}
-        onImported={onImported}
-        onOpenSettings={() => {
-          setImportOpen(false)
-          setSettingsOpen(true)
-        }}
-      />
+      <ImportSheet open={importOpen} onClose={() => setImportOpen(false)} onImported={onImported} />
       <SettingsSheet open={settingsOpen} settings={settings} onClose={() => setSettingsOpen(false)} onSave={saveAppSettings} />
     </div>
   )

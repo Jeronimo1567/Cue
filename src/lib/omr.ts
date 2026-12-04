@@ -2,7 +2,6 @@ import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import type { PageImage } from './images'
 import { mergePages, PageZ, toMusicXML, type PageJson, type PartJson } from './scoreJson'
-import type { Settings } from './settings'
 
 // Reads photos / PDF pages of sheet music with Claude and returns MusicXML.
 
@@ -20,26 +19,24 @@ Rules:
 
 export class TranscribeError extends Error {}
 
-export function makeClient(s: Settings): Anthropic {
-  if (s.keySource === 'device') {
-    if (!s.apiKey.trim()) throw new TranscribeError('Add your Claude API key in Settings first.')
-    return new Anthropic({ apiKey: s.apiKey.trim(), dangerouslyAllowBrowser: true, maxRetries: 3 })
-  }
-  // Server mode: requests go to this app's /api/anthropic proxy, which adds the key.
+const MODEL = 'claude-opus-5-5' // the server enforces its own model choice too
+
+/** Requests go to this app's /api/anthropic proxy, which adds the API key on the server. */
+function makeClient(): Anthropic {
   return new Anthropic({
     apiKey: 'server-side',
     baseURL: `${window.location.origin}/api/anthropic`,
     dangerouslyAllowBrowser: true,
     maxRetries: 3,
-    defaultHeaders: s.serverPasscode ? { 'x-app-passcode': s.serverPasscode } : undefined,
   })
 }
 
 function friendlyError(e: unknown): Error {
   if (e instanceof TranscribeError) return e
-  if (e instanceof Anthropic.AuthenticationError) return new TranscribeError('Your Claude API key was rejected. Check that it was copied in full, in Settings.')
-  if (e instanceof Anthropic.PermissionDeniedError) return new TranscribeError('This API key is not allowed to use that model.')
-  if (e instanceof Anthropic.RateLimitError) return new TranscribeError('Claude is rate-limiting this key. Wait a minute and try again.')
+  if (e instanceof Anthropic.APIError && e.status === 503) return new TranscribeError('Reading photos and PDFs isn\'t set up on the server yet.')
+  if (e instanceof Anthropic.AuthenticationError) return new TranscribeError('The server\'s Claude API key was rejected. The app owner needs to update it in Vercel.')
+  if (e instanceof Anthropic.PermissionDeniedError) return new TranscribeError('This request isn\'t allowed from here. Open Cue from its own web address.')
+  if (e instanceof Anthropic.RateLimitError) return new TranscribeError('Claude is busy right now. Wait a minute and try again.')
   if (e instanceof Anthropic.BadRequestError) return new TranscribeError(`Claude couldn't process this page: ${e.message}`)
   if (e instanceof Anthropic.APIConnectionError) return new TranscribeError('Could not reach Claude. Check your internet connection.')
   if (e instanceof Anthropic.APIError) return new TranscribeError(`Claude API error ${e.status ?? ''}: ${e.message}`)
@@ -48,7 +45,6 @@ function friendlyError(e: unknown): Error {
 
 async function transcribePage(
   client: Anthropic,
-  model: Settings['model'],
   page: PageImage,
   index: number,
   total: number,
@@ -61,7 +57,7 @@ async function transcribePage(
 
   const stream = client.beta.messages.stream(
     {
-      model,
+      model: MODEL,
       max_tokens: 64000,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
@@ -103,19 +99,18 @@ export interface TranscribeResult {
 }
 
 export async function transcribe(
-  settings: Settings,
   pages: PageImage[],
   onProgress: (done: number, total: number) => void,
   signal?: AbortSignal,
 ): Promise<TranscribeResult> {
   if (!pages.length) throw new TranscribeError('Add at least one page.')
   try {
-    const client = makeClient(settings)
+    const client = makeClient()
     const results: PageJson[] = []
     for (let i = 0; i < pages.length; i++) {
       onProgress(i, pages.length)
       const known = mergePages(results).parts
-      results.push(await transcribePage(client, settings.model, pages[i], i, pages.length, known, signal))
+      results.push(await transcribePage(client, pages[i], i, pages.length, known, signal))
     }
     onProgress(pages.length, pages.length)
     const merged = mergePages(results)
@@ -125,21 +120,6 @@ export async function transcribe(
       title: merged.title ?? 'Untitled score',
       composer: merged.composer ?? '',
     }
-  } catch (e) {
-    throw friendlyError(e)
-  }
-}
-
-/** A tiny request to confirm the key or server proxy works. */
-export async function testConnection(settings: Settings): Promise<void> {
-  try {
-    const client = makeClient(settings)
-    await client.messages.create({
-      model: settings.model,
-      max_tokens: 64,
-      output_config: { effort: 'low' },
-      messages: [{ role: 'user', content: 'Reply with OK.' }],
-    })
   } catch (e) {
     throw friendlyError(e)
   }

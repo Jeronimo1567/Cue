@@ -1,31 +1,23 @@
 import type { VoiceSound } from './player'
 
-export type KeySource = 'device' | 'server'
-export type ModelChoice = 'claude-opus-5-5' | 'claude-sonnet-5-5'
-
+// The Claude API key lives on the server (Vercel env var), so the only
+// per-device setting is how voice parts sound.
 export interface Settings {
-  keySource: KeySource
-  apiKey: string
-  serverPasscode: string
-  model: ModelChoice
   voiceSound: VoiceSound
 }
 
 const KEY = 'cue.settings'
 const OLD_KEY = 'scorebird.settings' // name before the app was renamed
 
-export const DEFAULT_SETTINGS: Settings = {
-  keySource: 'device',
-  apiKey: '',
-  serverPasscode: '',
-  model: 'claude-opus-5-5',
-  voiceSound: 'piano',
-}
+export const DEFAULT_SETTINGS: Settings = { voiceSound: 'piano' }
 
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY)
-    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) }
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<Settings>
+      return { voiceSound: saved.voiceSound ?? DEFAULT_SETTINGS.voiceSound }
+    }
   } catch {
     /* storage unavailable */
   }
@@ -34,12 +26,10 @@ export function loadSettings(): Settings {
 
 export function saveSettings(s: Settings) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s))
+    localStorage.setItem(KEY, JSON.stringify({ voiceSound: s.voiceSound }))
+    // Earlier versions could store an API key on the device; remove it.
+    localStorage.removeItem(OLD_KEY)
   } catch {
     /* storage unavailable */
   }
-}
-
-export function canTranscribe(s: Settings) {
-  return s.keySource === 'server' || s.apiKey.trim().length > 0
 }

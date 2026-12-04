@@ -14,18 +14,19 @@ Open the address it prints. To try it on your phone, run `npm run dev -- --host`
 ## Getting music in
 
 - **MusicXML (.musicxml, .xml, .mxl):** plays exactly as written. No AI involved.
-- **Photo or PDF:** Claude reads each page and turns it into MusicXML. This needs a Claude API key (see below). Every page costs API credits.
+- **Photo or PDF:** Claude reads each page and turns it into MusicXML, using the API key set on the server (see below).
 
-## Adding your Claude API key
+## Claude API key (set once, on the server)
 
-Choose one of these in **Settings**:
+People using Cue never enter a key. In Vercel, open the project → Settings → Environment Variables and add:
 
-1. **Key on this device:** paste your key from console.anthropic.com. It is stored only in that browser and sent only to api.anthropic.com. This is the easiest option when only you use the app.
-2. **Key on my server:** deploy to Vercel and set these environment variables:
-   - `ANTHROPIC_API_KEY`: your key
-   - `APP_PASSCODE`: a phrase you choose. The app has to send it, so strangers can't spend your credits.
+- `ANTHROPIC_API_KEY`: your Claude API key (required)
+- `ANTHROPIC_MODEL`: optional, defaults to `claude-opus-5-5`
+- `ALLOWED_ORIGINS`: optional, comma-separated, only needed if you add a custom domain (e.g. `https://cue.example.com`)
 
-   Then pick "Key on my server" in Settings and enter the passcode. Requests go through `api/anthropic.ts`, which adds the key on the server.
+Then redeploy. Requests go through `api/anthropic.ts`, which adds the key on the server. Because the key is shared, that endpoint only accepts one page image per request, only from Cue's own web address, and caps the output size. To limit what it can cost you, also set a monthly spend limit in the Claude Console (Settings → Limits).
+
+To try photo reading locally, run `npx vercel dev` with `ANTHROPIC_API_KEY` set in `.env.local`. Plain `npm run dev` runs everything except photo/PDF reading.
 
 ## Deploy (Vercel)
 

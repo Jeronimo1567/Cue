@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import { imageFileToPage, pdfFileToPages, type PageImage } from '../lib/images'
 import { readMxl } from '../lib/mxl'
 import { transcribe } from '../lib/omr'
-import { canTranscribe, type Settings } from '../lib/settings'
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 
@@ -15,18 +14,15 @@ export interface Imported {
 
 interface Props {
   open: boolean
-  settings: Settings
   onClose: () => void
   onImported: (r: Imported) => Promise<void>
-  onOpenSettings: () => void
 }
 
-export function ImportSheet({ open, settings, onClose, onImported, onOpenSettings }: Props) {
+export function ImportSheet({ open, onClose, onImported }: Props) {
   const [pages, setPages] = useState<PageImage[]>([])
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const abort = useRef<AbortController | null>(null)
-  const ready = canTranscribe(settings)
 
   const reset = () => {
     setPages([])
@@ -83,7 +79,6 @@ export function ImportSheet({ open, settings, onClose, onImported, onOpenSetting
     abort.current = new AbortController()
     try {
       const r = await transcribe(
-        settings,
         pages,
         (done, total) => setBusy(done < total ? `Claude is reading page ${done + 1} of ${total}…` : 'Building the score…'),
         abort.current.signal,
@@ -128,16 +123,10 @@ export function ImportSheet({ open, settings, onClose, onImported, onOpenSetting
             <div className="import-icon"><Icon name="sparkle" /></div>
             <div className="import-text">
               <h3>Photo or PDF</h3>
-              <p className="muted small">Claude reads the notes for you. Clear, flat, well-lit pages work best. Each page uses your Claude API credits.</p>
+              <p className="muted small">Claude reads the notes for you. Clear, flat, well-lit pages work best.</p>
             </div>
           </div>
 
-          {!ready ? (
-            <div className="notice">
-              <p>Add your Claude API key to read photos and PDFs.</p>
-              <button className="btn primary" onClick={onOpenSettings}>Open settings</button>
-            </div>
-          ) : (
             <>
               <div className="row-start wrap">
                 <label className="btn">
@@ -200,7 +189,6 @@ export function ImportSheet({ open, settings, onClose, onImported, onOpenSetting
                 </div>
               )}
             </>
-          )}
         </section>
 
         <div aria-live="polite" className="status-line">
